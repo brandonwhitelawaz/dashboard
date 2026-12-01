@@ -84,6 +84,19 @@ tfoot td{font-weight:600;color:var(--ink)}
 th{position:sticky;top:0;z-index:1;background:var(--accent);color:var(--head-ink);box-shadow:0 3px 8px rgba(0,0,0,.22)}
 details{min-width:0}
 @media (min-width:900px){.tw{overflow:visible}}
+.hr{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.pbtn{font:inherit;font-size:13px;font-weight:600;padding:6px 12px;border-radius:8px;border:1px solid var(--rule);background:var(--accent);color:var(--head-ink);cursor:pointer}
+.pbtn:hover{filter:brightness(1.1)}
+@media print{
+  @page{margin:.5in}
+  html,body{background:#fff!important}
+  .pbtn,.filters,summary{display:none!important}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  th{position:static!important;box-shadow:none!important}
+  .panel,.kpis,tr{break-inside:avoid}
+  .tw{overflow:visible!important}
+  details>*:not(summary){display:block}
+}
 </style>
 </head>
 <body>
@@ -95,7 +108,7 @@ details{min-width:0}
       <h1 id="title">Revenue and Intake Calls</h1>
       <div class="sub" id="range"></div>
     </div>
-    <div class="stamp" id="stamp"></div>
+    <div class="hr"><button type="button" class="pbtn" id="printBtn">Print / Save PDF</button><div class="stamp" id="stamp"></div></div>
   </header>
 
   <div class="filters" id="monthRow" role="group" aria-label="Month">
@@ -396,5 +409,14 @@ new MutationObserver(render).observe(document.documentElement,{attributes:true,a
 })();
 </script>
 
+<script>
+(function(){
+  var b=document.getElementById("printBtn"); if(!b) return;
+  var dt=document.querySelector("details"), was=false;
+  window.addEventListener("beforeprint",function(){ if(dt){was=dt.open; dt.open=true;} });
+  window.addEventListener("afterprint",function(){ if(dt) dt.open=was; });
+  b.addEventListener("click",function(){ window.print(); });
+})();
+</script>
 </body>
 </html>
