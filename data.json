@@ -1,6 +1,6 @@
 {
-"built":"2026-12-02T00:19Z",
-"paymentsThrough":"2026-12-01",
+"built":"2026-12-03T00:05Z",
+"paymentsThrough":"2026-12-02",
 "areas":["Criminal", "Personal Injury", "Estate Planning", "Civil Litigation"],
 "payments":[
  {"d":"2026-09-01","a":"Criminal","amt":1400.0},
@@ -358,6 +358,7 @@
  "2026-11-28":{"Inbound":0},
  "2026-11-29":{"Inbound":6},
  "2026-11-30":{"Inbound":52},
- "2026-12-01":{"Inbound":34}
+ "2026-12-01":{"Inbound":34},
+ "2026-12-02":{"Inbound":31}
 }
 }
