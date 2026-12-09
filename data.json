@@ -1,6 +1,6 @@
 {
-"built":"2026-12-08T00:00Z",
-"paymentsThrough":"2026-12-07",
+"built":"2026-12-09T00:12Z",
+"paymentsThrough":"2026-12-08",
 "areas":["Criminal", "Personal Injury", "Estate Planning", "Civil Litigation"],
 "payments":[
  {"d":"2026-08-01","a":"Criminal","amt":1000.0},
@@ -366,7 +366,8 @@
  {"d":"2026-12-02","a":"Criminal","amt":9500.0},
  {"d":"2026-12-03","a":"Criminal","amt":1000.0},
  {"d":"2026-12-03","a":"Criminal","amt":7000.0},
- {"d":"2026-12-07","a":"Criminal","amt":1875.0}
+ {"d":"2026-12-07","a":"Criminal","amt":1875.0},
+ {"d":"2026-12-08","a":"Criminal","amt":1000.0}
 ],
 "calls":{
  "2026-08-01":{"Inbound":15},
