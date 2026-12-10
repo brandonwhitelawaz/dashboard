@@ -1,5 +1,5 @@
 {
-"built":"2026-12-10T23:47Z",
+"built":"2026-12-10T23:54Z",
 "paymentsThrough":"2026-12-10",
 "areas":["Criminal", "Personal Injury", "Estate Planning", "Civil Litigation"],
 "payments":[
@@ -1234,6 +1234,7 @@
  "2026-12-06":{"Inbound":5},
  "2026-12-07":{"Inbound":28},
  "2026-12-08":{"Inbound":42},
- "2026-12-09":{"Inbound":27}
+ "2026-12-09":{"Inbound":27},
+ "2026-12-10":{"Inbound":22}
 }
 }
