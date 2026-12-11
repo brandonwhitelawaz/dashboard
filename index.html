@@ -147,6 +147,12 @@ details{min-width:0}
 
   <section class="panel"><div class="ph"><h2>By practice area</h2></div><div class="bars cols" id="byArea"></div></section>
 
+  <div class="grid2">
+    <section class="panel"><div class="ph"><h2>Net revenue by month</h2><span class="meta" id="trRevMeta">Click a month to open it</span></div><div class="chart" id="trRev"></div></section>
+    <section class="panel"><div class="ph"><h2>Inbound calls by month</h2><span class="meta" id="trCallMeta"></span></div><div class="chart" id="trCalls"></div></section>
+  </div>
+
+
   <div class="foot">Source: MyCase payment exports and phone system call analytics, plus figures entered directly for days not yet exported. Operating account deposits, net of refunds. Amounts in USD.</div>
 </div>
 
@@ -236,6 +242,46 @@ function tipAt(box, el, html, x, y){
   const w=el.offsetWidth, bw=box.clientWidth;
   let left=x+14; if(left+w>bw) left=x-w-14; if(left<0) left=0;
   el.style.left=left+"px"; el.style.top=Math.max(0,y-10)+"px";
+}
+
+
+// month-by-month trend: one bar per month, stacked by practice area (revenue) or total (calls). Click a bar to open that month.
+function monthlyTrend(){
+  const lastM=months[months.length-1], latestPay=monthInfo(lastM).lastPay, partialNote=`${monthShort(lastM)} is partial (through ${fmtDay(latestPay)})`;
+  const revByM=months.map(ym=>DATA.areas.map(a=>active.has(a)?ALL_PAYMENTS.filter(p=>p.d.slice(0,7)===ym&&p.a===a).reduce((t,p)=>t+p.amt,0):0));
+  const callsByM=months.map(ym=>Object.entries(ALL_CALLS).filter(([d])=>d.slice(0,7)===ym).reduce((t,[,c])=>t+(c.Inbound||0),0));
+  const draw=(host, stacks, colors, fmt, tipFn, label)=>{
+    const W=560,H=250,m={t:12,r:6,b:26,l:50}, iw=W-m.l-m.r, ih=H-m.t-m.b, n=months.length, bw=iw/n;
+    const tot=stacks.map(st=>st.reduce((a,b)=>a+Math.max(0,b),0));
+    const raw=Math.max(1,...tot), step=niceStep(raw/4), max=Math.ceil(raw/step)*step, y=v=>m.t+ih-(v/max)*ih;
+    let g=""; for(let v=0;v<=max+1e-9;v+=step) g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${css('--grid')}"/><text x="${m.l-8}" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`;
+    let bars="", hits="";
+    const gap=Math.min(8,bw*.25);
+    months.forEach((ym,i)=>{
+      const x=m.l+i*bw+gap/2, w=bw-gap, part=ym===lastM&&!sameEnd(ym);
+      let acc=0; const segs=stacks[i].map((v,k)=>[v,k]).filter(([v])=>v>0);
+      segs.forEach(([v,k],q)=>{ const y1=y(acc+v), h=y(acc)-y1; acc+=v;
+        bars+= q===segs.length-1 ? `<path d="${roundTop(x,y1,w,Math.max(0,h-(q>0?1:0)),3)}" fill="${css(colors[k])}" opacity="${part?.55:1}"/>`
+                                 : `<rect x="${x}" y="${y1}" width="${w}" height="${Math.max(0,h-1)}" fill="${css(colors[k])}" opacity="${part?.55:1}"/>`; });
+      bars+=`<text x="${x+w/2}" y="${H-8}" text-anchor="middle"${ym===cur?' style="fill:var(--ink);font-weight:700"':''}>${monthShort(ym)}</text>`;
+      if(ym===cur) bars+=`<rect x="${m.l+i*bw}" y="${H-m.b+2}" width="${bw}" height="2" fill="${css('--accent')}"/>`;
+      hits+=`<rect class="hit" data-i="${i}" x="${m.l+i*bw}" y="${m.t}" width="${bw}" height="${ih}" fill="transparent" style="cursor:pointer"/>`;
+    });
+    host.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">${g}<line x1="${m.l}" x2="${W-m.r}" y1="${y(0)}" y2="${y(0)}" stroke="${css('--ink-3')}"/>${bars}${hits}</svg><div class="tip" hidden></div>`;
+    const svg=host.querySelector("svg"), tip=host.querySelector(".tip");
+    svg.addEventListener("mousemove",e=>{ const t=e.target.closest(".hit"); if(!t){tip.hidden=true;return;} const r=host.getBoundingClientRect(); tipAt(host,tip,tipFn(+t.dataset.i),e.clientX-r.left,e.clientY-r.top); });
+    svg.addEventListener("mouseleave",()=>tip.hidden=true);
+    svg.addEventListener("click",e=>{ const t=e.target.closest(".hit"); if(!t) return; const sel=document.getElementById("monthSel"); sel.value=months[+t.dataset.i]; sel.dispatchEvent(new Event("change")); });
+  };
+  const sameEnd=ym=>latestPay.slice(0,7)===ym && +latestPay.slice(8)===daysIn(ym);
+  const colorsA=DATA.areas.map((_,i)=>COLORS[i]);
+  draw(document.getElementById("trRev"), revByM, colorsA, short, i=>{
+    const rows=DATA.areas.map((a,k)=>[a,revByM[i][k],k]).filter(r=>r[1]!==0), t=rows.reduce((s,r)=>s+r[1],0);
+    return `<b>${monthLabel(months[i])}</b>`+rows.map(r=>`<div class="r"><span><i style="background:${css(colorsA[r[2]])}"></i>${esc(r[0])}</span><span>${usd(r[1])}</span></div>`).join("")+`<div class="r t"><span>Net total</span><span>${usd(t)}</span></div>`+(months[i]===lastM&&!sameEnd(lastM)?`<div class="r"><span>${esc(partialNote)}</span></div>`:"");
+  }, "Net revenue by month and practice area");
+  draw(document.getElementById("trCalls"), callsByM.map(v=>[v]), ["--accent"], v=>Math.round(v).toLocaleString(), i=>
+    `<b>${monthLabel(months[i])}</b><div class="r t"><span>Inbound calls</span><span>${callsByM[i].toLocaleString()}</span></div>`, "Inbound calls by month");
+  document.getElementById("trRevMeta").textContent = "Click a month to open it"+(sameEnd(lastM)?"":` · ${partialNote}`);
 }
 
 function barChart(host, series, opts){
@@ -401,6 +447,7 @@ function render(){
     return `<tr><td>${fmtDay(d)}</td>${vals.map(v=>`<td>${v?usd(v,2):"–"}</td>`).join("")}<td>${t?usd(t,2):"–"}</td><td>${DATA.calls[d]?DATA.calls[d].Inbound:"–"}</td></tr>`; }).join("");
   const foot=act.map(a=>usd(series[DATA.areas.indexOf(a)].values.reduce((s,v)=>s+v,0),2));
   document.getElementById("tbl").innerHTML=`<thead><tr><th>Day</th>${act.map(a=>`<th>${esc(a)}</th>`).join("")}<th>Total</th><th>Inbound calls</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td>Month to date</td>${foot.map(v=>`<td>${v}</td>`).join("")}<td>${usd(net,2)}</td><td>${inbound}</td></tr></tfoot>`;
+  monthlyTrend();
 }
 buildSel();
 render();
